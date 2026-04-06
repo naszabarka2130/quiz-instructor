@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1A2744;--yellow:#F5C500;--bg:#0f1523;--bg2:#161f35;--bg3:#1e2a45;--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.2);--text:#e8eaf0;--text2:#8a92a8;--green:#22c55e;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overscroll-behavior:none;}
+.screen{display:none;min-height:100vh;flex-direction:column;}
+.screen.on{display:flex;}
+
+/* NAME */
+#s-name{align-items:center;justify-content:center;padding:40px 28px;text-align:center;}
+.logo{font-family:'DM Mono',monospace;font-size:12px;color:var(--yellow);letter-spacing:.12em;margin-bottom:48px;}
+.title{font-size:24px;font-weight:600;margin-bottom:8px;}
+.sub{font-size:15px;color:var(--text2);margin-bottom:36px;line-height:1.5;}
+.name-in{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:14px;color:var(--text);font-size:20px;font-family:'DM Sans',sans-serif;padding:18px 20px;outline:none;text-align:center;}
+.name-in::placeholder{color:var(--text2);}
+.name-in:focus{border-color:var(--yellow);}
+.join-btn{width:100%;background:var(--yellow);color:var(--navy);border:none;border-radius:14px;font-family:'DM Sans',sans-serif;font-size:18px;font-weight:600;padding:19px;cursor:pointer;margin-top:14px;transition:opacity .15s;}
+.join-btn:active{opacity:.8;}
+.join-btn:disabled{opacity:.35;cursor:default;}
+.errmsg{margin-top:12px;font-size:13px;color:#ef4444;}
+
+/* WAIT */
+#s-wait{align-items:center;justify-content:center;padding:40px 28px;text-align:center;}
+.spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.1);border-top-color:var(--yellow);border-radius:50%;animation:spin .8s linear infinite;margin:32px auto;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* QUESTION */
+#s-q{justify-content:flex-end;}
+.q-top{padding:20px 20px 14px;background:var(--bg2);border-bottom:1px solid var(--border);}
+.progress{display:flex;gap:4px;margin-bottom:12px;}
+.pdot{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.1);}
+.pdot.done{background:var(--green);}
+.pdot.cur{background:var(--yellow);}
+.qlabel{font-size:11px;color:var(--text2);font-family:'DM Mono',monospace;margin-bottom:4px;}
+.hint{flex:1;display:flex;align-items:center;justify-content:center;padding:28px;}
+.htext{font-size:15px;color:var(--text2);text-align:center;line-height:1.6;}
+.answers{padding:16px 16px 32px;display:flex;flex-direction:column;gap:10px;}
+.abtn{background:var(--bg3);border:1px solid var(--border2);border-radius:14px;color:var(--text);font-family:'DM Mono',monospace;font-size:28px;font-weight:500;padding:24px 20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+.abtn:active{transform:scale(.97);}
+.abtn.sel{background:rgba(245,197,0,.12);border-color:var(--yellow);color:var(--yellow);}
+.abtn.locked{pointer-events:none;}
+/* Color variants */
+.abtn.ca{background:rgba(26,111,191,.15);border-color:rgba(26,111,191,.5);color:#60a5fa;}
+.abtn.cb{background:rgba(30,132,73,.15);border-color:rgba(30,132,73,.5);color:#4ade80;}
+.abtn.cc{background:rgba(192,57,43,.15);border-color:rgba(192,57,43,.5);color:#f87171;}
+.abtn.cd{background:rgba(142,68,173,.15);border-color:rgba(142,68,173,.5);color:#c084fc;}
+.abtn.sel.ca,.abtn.sel.cb,.abtn.sel.cc,.abtn.sel.cd{background:rgba(245,197,0,.18);border-color:var(--yellow);color:var(--yellow);}
+
+/* DONE */
+#s-done{align-items:center;justify-content:center;padding:40px 28px;text-align:center;}
+.dicon{font-size:72px;margin-bottom:24px;}
+.dtitle{font-size:24px;font-weight:600;margin-bottom:10px;}
+.dsub{font-size:15px;color:var(--text2);line-height:1.7;}
+.dyellow{color:var(--yellow);}
+</style>
+</head>
+<body>
+
+<div id="s-name" class="screen on">
+  <div class="logo">QUIZ</div>
+  <div class="title">Witaj!</div>
+  <div class="sub">Wpisz swoje imię i nazwisko,<br>aby dołączyć do quizu.</div>
+  <input class="name-in" id="name-in" type="text" placeholder="Jan Kowalski" autocomplete="off" autocorrect="off" autocapitalize="words">
+  <button class="join-btn" id="join-btn" onclick="join()" disabled>Dołącz →</button>
+  <div class="errmsg" id="errmsg"></div>
+</div>
+
+<div id="s-wait" class="screen">
+  <div class="logo">QUIZ</div>
+  <div class="spin"></div>
+  <div class="title">Zaraz zaczniemy!</div>
+  <div class="sub" style="margin-top:8px;">Poczekaj na prowadzącego.</div>
+</div>
+
+<div id="s-q" class="screen">
+  <div class="q-top">
+    <div class="progress" id="progress"></div>
+    <div class="qlabel" id="qlabel">PYTANIE 1</div>
+    <div style="font-size:13px;color:var(--text2);">Patrz na projektor — tu tylko odpowiedź</div>
+  </div>
+  <div class="hint">
+    <div class="htext">Treść pytania jest na projektorze.<br>Wybierz swoją odpowiedź poniżej.</div>
+  </div>
+  <div class="answers" id="answers"></div>
+</div>
+
+<div id="s-done" class="screen">
+  <div class="dicon">✓</div>
+  <div class="dtitle">Gotowe!</div>
+  <div class="dsub">Dziękujemy, <span class="dyellow" id="done-name">—</span>!<br>Twoje odpowiedzi zostały zapisane.<br><br>Czekaj na podsumowanie od prowadzącego.</div>
+</div>
+
+<script>
+const p = new URLSearchParams(location.search);
+const BIN  = p.get('bin');
+const MKEY = p.get('key') || '';
+const API  = 'https://api.jsonbin.io/v3';
+
+let quizData=null, userName='', answers=[], curQ=0;
+const cc=['ca','cb','cc','cd'];
+
+const nameIn = document.getElementById('name-in');
+nameIn.addEventListener('input',()=>{ document.getElementById('join-btn').disabled=nameIn.value.trim().length<2; });
+nameIn.addEventListener('keydown',e=>{ if(e.key==='Enter') join(); });
+
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); document.getElementById(id).classList.add('on'); }
+
+async function join(){
+  userName = nameIn.value.trim();
+  if(!userName) return;
+  if(!BIN){ document.getElementById('errmsg').textContent='Błąd: brak kodu sesji w linku QR.'; return; }
+
+  document.getElementById('join-btn').disabled=true;
+  document.getElementById('errmsg').textContent='';
+  show('s-wait');
+
+  try {
+    const headers={'X-Bin-Meta':'false'};
+    if(MKEY) headers['X-Master-Key']=MKEY;
+    const r = await fetch(`${API}/b/${BIN}/latest`,{headers});
+    if(!r.ok) throw new Error('Nie znaleziono sesji ('+r.status+')');
+    const data = await r.json();
+    quizData = data.quiz;
+    if(!quizData?.questions?.length) throw new Error('Brak pytań w sesji.');
+    answers = new Array(quizData.questions.length).fill(null);
+    setTimeout(()=>startQ(0), 1200);
+  } catch(e){
+    show('s-name');
+    document.getElementById('errmsg').textContent='Błąd: '+e.message;
+    document.getElementById('join-btn').disabled=false;
+  }
+}
+
+function startQ(qi){
+  curQ=qi;
+  const q=quizData.questions[qi], total=quizData.questions.length;
+  const labels=['A','B','C','D'].slice(0,q.options.length);
+
+  document.getElementById('progress').innerHTML=
+    Array.from({length:total},(_,i)=>`<div class="pdot ${i<qi?'done':i===qi?'cur':''}"></div>`).join('');
+  document.getElementById('qlabel').textContent=`PYTANIE ${qi+1} Z ${total}`;
+
+  document.getElementById('answers').innerHTML=labels.map((l,j)=>
+    `<button class="abtn ${cc[j]||''}" id="ab${j}" onclick="pick(${j})">${l}</button>`
+  ).join('');
+
+  show('s-q');
+}
+
+function pick(j){
+  document.querySelectorAll('.abtn').forEach(b=>b.classList.add('locked'));
+  document.getElementById('ab'+j).classList.add('sel');
+  answers[curQ]=j;
+  setTimeout(()=>{
+    if(curQ<quizData.questions.length-1) startQ(curQ+1);
+    else submit();
+  }, 650);
+}
+
+async function submit(){
+  show('s-done');
+  document.getElementById('done-name').textContent=userName;
+
+  if(!BIN) return;
+  try {
+    const headers={'Content-Type':'application/json','X-Bin-Meta':'false'};
+    if(MKEY) headers['X-Master-Key']=MKEY;
+
+    // fetch current data
+    const r1 = await fetch(`${API}/b/${BIN}/latest`,{headers});
+    if(!r1.ok) return;
+    const data = await r1.json();
+    const existing = data.responses||[];
+    existing.push({name:userName, answers, submittedAt:new Date().toISOString()});
+
+    // save back
+    await fetch(`${API}/b/${BIN}`,{
+      method:'PUT',
+      headers,
+      body:JSON.stringify({...data, responses:existing})
+    });
+  } catch(e){ console.warn('submit error',e); }
+}
+</script>
+</body>
+</html>
