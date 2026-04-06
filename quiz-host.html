@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Panel Prowadzącego</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1A2744;
+    --navy2: #253660;
+    --yellow: #F5C500;
+    --yellow-dim: #7a6200;
+    --bg: #0f1523;
+    --bg2: #161f35;
+    --bg3: #1e2a45;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #e8eaf0;
+    --text2: #8a92a8;
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.12);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* TOP BAR */
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--bg2); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .topbar-logo { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--yellow); letter-spacing: 0.1em; }
+  .topbar-title { font-size: 14px; color: var(--text2); flex: 1; }
+  .session-badge { background: var(--bg3); border: 1px solid var(--border2); border-radius: 6px; padding: 4px 12px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--yellow); }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 24px; }
+  .tab { padding: 12px 20px; font-size: 13px; font-weight: 500; color: var(--text2); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--yellow); border-bottom-color: var(--yellow); }
+
+  /* CONTENT */
+  .content { max-width: 860px; margin: 0 auto; padding: 28px 24px; }
+
+  /* CARDS */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); margin-bottom: 12px; }
+
+  /* INPUTS */
+  label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 4px; }
+  input[type=text], select, textarea {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: 7px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    padding: 9px 12px; outline: none; transition: border-color 0.15s;
+  }
+  input[type=text]:focus, select:focus, textarea:focus { border-color: var(--yellow); }
+  select option { background: var(--bg3); }
+  textarea { min-height: 56px; resize: vertical; }
+
+  /* BUTTONS */
+  .btn { padding: 9px 18px; border-radius: 7px; border: 1px solid var(--border2); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--text); background: var(--bg3); }
+  .btn:hover { background: var(--bg2); border-color: var(--border2); }
+  .btn-yellow { background: var(--yellow); color: var(--navy); border-color: var(--yellow); }
+  .btn-yellow:hover { background: #d4aa00; border-color: #d4aa00; }
+  .btn-ghost { background: none; border-color: transparent; color: var(--text2); }
+  .btn-ghost:hover { color: var(--text); background: var(--bg3); }
+  .btn-danger { border-color: var(--red); color: var(--red); background: none; }
+  .btn-danger:hover { background: var(--red-bg); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+  /* QUESTION BLOCK */
+  .q-block { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+  .q-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .q-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--yellow); background: rgba(245,197,0,0.1); border-radius: 4px; padding: 2px 8px; }
+  .q-type-badge { font-size: 10px; color: var(--text2); background: var(--bg2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; }
+  .opt-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .opt-letter { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text2); min-width: 16px; }
+  .correct-btn { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border2); background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text2); transition: all 0.15s; flex-shrink: 0; }
+  .correct-btn.on { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+
+  /* QR area */
+  .qr-area { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #qr-canvas { border-radius: 8px; }
+  .qr-url { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text2); word-break: break-all; text-align: center; max-width: 200px; }
+
+  /* RESULTS */
+  .q-nav-strip { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }
+  .qn-btn { width: 34px; height: 34px; font-size: 12px; font-family: 'DM Mono', monospace; border: 1px solid var(--border); border-radius: 6px; background: var(--bg3); color: var(--text2); cursor: pointer; transition: all 0.15s; }
+  .qn-btn:hover { border-color: var(--border2); color: var(--text); }
+  .qn-btn.active { background: var(--yellow); color: var(--navy); border-color: var(--yellow); font-weight: 600; }
+
+  .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .split-col { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .split-header { padding: 8px 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .split-header.good { background: var(--green-bg); color: var(--green); }
+  .split-header.bad { background: var(--red-bg); color: var(--red); }
+  .split-person { padding: 7px 14px; font-size: 13px; border-top: 1px solid var(--border); color: var(--text); }
+  .split-empty { padding: 10px 14px; font-size: 12px; color: var(--text2); font-style: italic; }
+
+  .rank-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .rank-pos { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text2); min-width: 28px; }
+  .rank-pos.gold { color: var(--yellow); }
+  .rank-name { flex: 1; font-size: 14px; }
+  .rank-score { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--yellow); }
+  .rank-bar-wrap { width: 80px; height: 4px; background: var(--bg3); border-radius: 2px; }
+  .rank-bar { height: 4px; background: var(--yellow); border-radius: 2px; transition: width 0.4s; }
+
+  .stat-row { display: flex; gap: 12px; margin-bottom: 12px; }
+  .stat { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; flex: 1; text-align: center; }
+  .stat-n { font-size: 26px; font-weight: 600; color: var(--yellow); font-family: 'DM Mono', monospace; }
+  .stat-l { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .flex-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .mb8 { margin-bottom: 8px; }
+  .mb16 { margin-bottom: 16px; }
+  .gap8 { gap: 8px; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .info-box { background: rgba(245,197,0,0.06); border: 1px solid rgba(245,197,0,0.2); border-radius: 8px; padding: 12px 16px; font-size: 13px; color: var(--text2); margin-bottom: 16px; }
+  .info-box strong { color: var(--yellow); }
+
+  .ans-correct-badge { display: inline-block; background: var(--green-bg); color: var(--green); border-radius: 4px; padding: 2px 10px; font-size: 12px; font-weight: 500; margin-top: 6px; }
+
+  @media (max-width: 600px) {
+    .content { padding: 16px; }
+    .split-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">QUIZ HOST</div>
+  <div class="topbar-title" id="topbar-title">nowy quiz</div>
+  <div class="session-badge" id="session-code">—</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('setup')">1. Utwórz quiz</button>
+  <button class="tab" onclick="showTab('run')">2. Prowadź</button>
+  <button class="tab" onclick="showTab('results')">3. Wyniki</button>
+</div>
+
+<div class="content">
+
+  <!-- ═══ TAB: SETUP ═══ -->
+  <div id="tab-setup" class="panel active">
+    <div class="card">
+      <div class="card-title">Podstawowe informacje</div>
+      <div class="mb8">
+        <label>Nazwa quizu</label>
+        <input type="text" id="quiz-name" placeholder="np. Pozycja pojazdu — wykład 1" value="Pozycja pojazdu — wykład 1">
+      </div>
+      <div class="mb8">
+        <label>Klucz API JSONBin.io <span style="color:var(--text2)">(wejdź na jsonbin.io → API Keys → Secret Key)</span></label>
+        <input type="text" id="api-key" placeholder="$2a$10$...">
+      </div>
+    </div>
+
+    <div id="questions-container"></div>
+
+    <div style="display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;">
+      <button class="btn" onclick="addQ('abcd')">+ A/B/C/D</button>
+      <button class="btn" onclick="addQ('yesno')">+ Tak / Nie</button>
+      <button class="btn" onclick="addQ('tf')">+ Prawda / Fałsz</button>
+      <button class="btn btn-ghost" onclick="loadExample()">Załaduj przykład</button>
+    </div>
+
+    <button class="btn btn-yellow" style="width:100%; padding:12px;" onclick="createSession()">
+      Utwórz sesję i generuj QR kod →
+    </button>
+    <div id="setup-msg" style="margin-top:10px; font-size:13px;"></div>
+  </div>
+
+  <!-- ═══ TAB: RUN ═══ -->
+  <div id="tab-run" class="panel">
+    <div class="flex-row mb16">
+      <div style="flex:1;">
+        <div class="info-box">
+          <span class="live-dot"></span>
+          &nbsp;Sesja aktywna — <strong id="run-session-id">—</strong> &nbsp;|&nbsp;
+          Odpowiedzi: <strong id="run-resp-count">0</strong> uczestników
+        </div>
+
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-title">Aktualne pytanie na projektorze</div>
+          <div class="q-nav-strip" id="run-q-nav"></div>
+          <div style="font-size:18px; font-weight:500; margin-bottom:8px;" id="run-q-text">—</div>
+          <div id="run-q-opts" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        </div>
+
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn" onclick="runPrev()">← Poprzednie</button>
+          <button class="btn btn-yellow" onclick="runNext()">Następne →</button>
+          <span style="font-size:12px; color:var(--text2);" id="run-q-counter">1 / —</span>
+        </div>
+      </div>
+
+      <div class="qr-area">
+        <canvas id="qr-canvas" width="180" height="180"></canvas>
+        <div class="qr-url" id="qr-url-label">—</div>
+        <button class="btn btn-sm" onclick="refreshResults()">Odśwież wyniki</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Kto już odpowiedział <span class="live-dot"></span></div>
+      <div id="run-answered-list" style="font-size:13px; color:var(--text2);">Brak odpowiedzi.</div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <button class="btn btn-yellow" style="width:100%; padding:12px;" onclick="finishQuiz()">
+        Zakończ quiz i przejdź do wyników →
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: RESULTS ═══ -->
+  <div id="tab-results" class="panel">
+    <div class="stat-row">
+      <div class="stat"><div class="stat-n" id="res-participants">—</div><div class="stat-l">uczestników</div></div>
+      <div class="stat"><div class="stat-n" id="res-questions">—</div><div class="stat-l">pytań</div></div>
+      <div class="stat"><div class="stat-n" id="res-avg">—</div><div class="stat-l">średni wynik</div></div>
+    </div>
+
+    <div class="q-nav-strip" id="res-q-nav"></div>
+
+    <div class="card" id="res-q-card" style="margin-bottom:12px;">
+      <div style="font-size:11px; color:var(--text2); margin-bottom:4px;" id="res-q-label">—</div>
+      <div style="font-size:16px; font-weight:500; margin-bottom:6px;" id="res-q-text">—</div>
+      <div id="res-correct-badge"></div>
+    </div>
+
+    <div class="split-grid" id="res-split"></div>
+
+    <div class="card">
+      <div class="card-title">Ranking końcowy</div>
+      <div id="res-ranking"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- QR lib -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const JSONBIN_BASE = 'https://api.jsonbin.io/v3';
+let quiz = { name: '', questions: [] };
+let sessionId = null;
+let currentQ = 0;
+let resultsQ = 0;
+let allResponses = [];
+let autoRefreshTimer = null;
+
+// ─── UI HELPERS ───
+function showTab(t) {
+  ['setup','run','results'].forEach(id => {
+    document.getElementById('tab-'+id).classList.toggle('active', id === t);
+    document.querySelectorAll('.tab')[['setup','run','results'].indexOf(id)].classList.toggle('active', id === t);
+  });
+  if (t === 'results') renderResults();
+}
+
+function msg(el, text, color) {
+  el.textContent = text;
+  el.style.color = color || 'var(--text2)';
+}
+
+// ─── QUESTION BUILDER ───
+function addQ(type) {
+  const q = { type, text: '', options: type === 'abcd' ? ['','','',''] : type === 'yesno' ? ['Tak','Nie'] : ['Prawda','Fałsz'], correct: null };
+  quiz.questions.push(q);
+  renderBuilder();
+}
+
+function removeQ(i) { quiz.questions.splice(i, 1); renderBuilder(); }
+function setCorrect(qi, oi) { quiz.questions[qi].correct = oi; renderBuilder(); }
+
+function renderBuilder() {
+  const c = document.getElementById('questions-container');
+  c.innerHTML = quiz.questions.map((q, i) => {
+    const labels = q.type === 'abcd' ? ['A','B','C','D'] : q.options.map((_,j) => String.fromCharCode(65+j));
+    const typeLabel = q.type === 'abcd' ? 'A/B/C/D' : q.type === 'yesno' ? 'Tak/Nie' : 'Prawda/Fałsz';
+    const opts = q.options.map((o, j) => `
+      <div class="opt-row">
+        <span class="opt-letter">${labels[j]}</span>
+        ${q.type === 'abcd'
+          ? `<input type="text" placeholder="Opcja ${labels[j]}" value="${o}" oninput="quiz.questions[${i}].options[${j}]=this.value">`
+          : `<span style="flex:1;font-size:13px;padding:6px 0;">${o}</span>`}
+        <button class="correct-btn ${q.correct===j?'on':''}" onclick="setCorrect(${i},${j})" title="Poprawna odpowiedź">✓</button>
+      </div>`).join('');
+    return `<div class="q-block">
+      <div class="q-header">
+        <span class="q-num">P${i+1}</span>
+        <span class="q-type-badge">${typeLabel}</span>
+        <span style="flex:1"></span>
+        <button class="btn btn-danger btn-sm" onclick="removeQ(${i})">Usuń</button>
+      </div>
+      <div class="mb8">
+        <label>Treść pytania (wyświetlana na projektorze)</label>
+        <input type="text" placeholder="Wpisz pytanie..." value="${q.text}" oninput="quiz.questions[${i}].text=this.value">
+      </div>
+      <label>Odpowiedzi — zaznacz ✓ poprawną</label>
+      ${opts}
+    </div>`;
+  }).join('');
+}
+
+function loadExample() {
+  document.getElementById('quiz-name').value = 'Pozycja pojazdu — wykład 1';
+  quiz.name = 'Pozycja pojazdu — wykład 1';
+  quiz.questions = [
+    { type: 'abcd', text: 'Kierujący pojazdem jest obowiązany jechać...', options: ['Możliwie blisko prawej krawędzi','Środkiem jezdni','Możliwie blisko lewej krawędzi','Dowolnie, zależnie od sytuacji'], correct: 0 },
+    { type: 'yesno', text: 'Skręt w lewo to krótszy odcinek drogi niż skręt w prawo?', options: ['Tak','Nie'], correct: 1 },
+    { type: 'abcd', text: 'Przed skrętem w prawo należy zbliżyć się do...', options: ['Lewej krawędzi jezdni','Osi jezdni','Prawej krawędzi jezdni','Środka pasa ruchu'], correct: 2 },
+    { type: 'tf', text: 'Art. 25 ust. 1 dotyczy zasad pierwszeństwa na skrzyżowaniach.', options: ['Prawda','Fałsz'], correct: 0 },
+    { type: 'abcd', text: 'Ustąpienie pierwszeństwa oznacza...', options: ['Zawsze pełne zatrzymanie','Powstrzymanie się od ruchu gdy zmusiłby innych do zmiany','Tylko zasygnalizowanie zamiaru','Przejazd za innymi pojazdami'], correct: 1 },
+  ];
+  renderBuilder();
+}
+
+// ─── SESSION ───
+async function createSession() {
+  quiz.name = document.getElementById('quiz-name').value.trim() || 'Quiz';
+  const apiKey = document.getElementById('api-key').value.trim();
+  const m = document.getElementById('setup-msg');
+
+  if (!quiz.questions.length) { msg(m, 'Dodaj przynajmniej jedno pytanie.', 'var(--red)'); return; }
+  if (quiz.questions.some(q => q.correct === null)) { msg(m, 'Zaznacz poprawną odpowiedź dla każdego pytania.', 'var(--red)'); return; }
+
+  msg(m, 'Tworzę sesję...', 'var(--text2)');
+
+  const bin = { quiz, responses: [], createdAt: new Date().toISOString() };
+
+  try {
+    const headers = { 'Content-Type': 'application/json', 'X-Bin-Name': quiz.name };
+    if (apiKey) headers['X-Master-Key'] = apiKey;
+
+    const r = await fetch(`${JSONBIN_BASE}/b`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(bin)
+    });
+    const data = await r.json();
+    sessionId = data.metadata?.id;
+    if (!sessionId) throw new Error('Brak ID sesji');
+
+    document.getElementById('session-code').textContent = sessionId.slice(-6).toUpperCase();
+    document.getElementById('topbar-title').textContent = quiz.name;
+
+    // generate participant URL
+    const participantUrl = `${location.origin}/participant.html?bin=${sessionId}&key=${encodeURIComponent(apiKey)}`;
+    generateQR(participantUrl);
+    document.getElementById('qr-url-label').textContent = `bin: ${sessionId.slice(-8)}`;
+
+    renderRunTab();
+    showTab('run');
+    startAutoRefresh();
+    msg(m, '', '');
+  } catch(e) {
+    msg(m, 'Błąd: ' + e.message + '. Sprawdź klucz API lub spróbuj bez klucza (limit 5/dzień).', 'var(--red)');
+  }
+}
+
+function generateQR(url) {
+  const canvas = document.getElementById('qr-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,180,180);
+
+  // Use QRCode library if available, else show URL
+  try {
+    const div = document.createElement('div');
+    new QRCode(div, { text: url, width: 180, height: 180, colorDark: '#F5C500', colorLight: '#1A2744' });
+    setTimeout(() => {
+      const img = div.querySelector('img');
+      if (img) { const i = new Image(); i.onload = () => ctx.drawImage(i,0,0,180,180); i.src = img.src; }
+    }, 200);
+  } catch(e) {
+    ctx.fillStyle = '#1A2744';
+    ctx.fillRect(0,0,180,180);
+    ctx.fillStyle = '#F5C500';
+    ctx.font = '10px DM Mono';
+    ctx.textAlign = 'center';
+    const words = url.match(/.{1,22}/g) || [];
+    words.forEach((w,i) => ctx.fillText(w, 90, 40 + i*14));
+  }
+}
+
+// ─── RUN TAB ───
+function renderRunTab() {
+  const nav = document.getElementById('run-q-nav');
+  nav.innerHTML = quiz.questions.map((_,i) =>
+    `<button class="qn-btn ${i===currentQ?'active':''}" onclick="runGoto(${i})">${i+1}</button>`
+  ).join('');
+  const q = quiz.questions[currentQ];
+  document.getElementById('run-q-text').textContent = q.text || '(brak treści)';
+  document.getElementById('run-q-counter').textContent = `${currentQ+1} / ${quiz.questions.length}`;
+  document.getElementById('run-session-id').textContent = sessionId?.slice(-6).toUpperCase() || '—';
+
+  const labels = ['A','B','C','D'].slice(0, q.options.length);
+  document.getElementById('run-q-opts').innerHTML = labels.map((l,j) =>
+    `<span style="padding:4px 12px; border-radius:5px; font-size:13px; background:${j===q.correct?'var(--green-bg)':'var(--bg3)'}; color:${j===q.correct?'var(--green)':'var(--text2)'}; border:1px solid ${j===q.correct?'var(--green)':'var(--border)'};">
+      <b>${l}</b> ${q.options[j]}${j===q.correct?' ✓':''}
+    </span>`
+  ).join('');
+}
+
+function runGoto(i) { currentQ = i; renderRunTab(); }
+function runPrev() { if (currentQ > 0) { currentQ--; renderRunTab(); } }
+function runNext() { if (currentQ < quiz.questions.length-1) { currentQ++; renderRunTab(); } }
+
+function finishQuiz() {
+  stopAutoRefresh();
+  refreshResults();
+  showTab('results');
+}
+
+// ─── LIVE RESPONSES ───
+async function refreshResults() {
+  if (!sessionId) return;
+  try {
+    const r = await fetch(`${JSONBIN_BASE}/b/${sessionId}/latest`, {
+      headers: { 'X-Bin-Meta': 'false' }
+    });
+    const data = await r.json();
+    allResponses = data.responses || [];
+    document.getElementById('run-resp-count').textContent = allResponses.length;
+
+    const names = allResponses.map(r => r.name).join(' &nbsp;·&nbsp; ');
+    document.getElementById('run-answered-list').innerHTML = names || '<span style="color:var(--text2)">Brak odpowiedzi.</span>';
+  } catch(e) {}
+}
+
+function startAutoRefresh() {
+  autoRefreshTimer = setInterval(refreshResults, 8000);
+}
+function stopAutoRefresh() {
+  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+}
+
+// ─── RESULTS TAB ───
+function renderResults() {
+  if (!quiz.questions.length) return;
+  const n = allResponses.length;
+  document.getElementById('res-participants').textContent = n;
+  document.getElementById('res-questions').textContent = quiz.questions.length;
+
+  if (n > 0) {
+    const totalScore = allResponses.reduce((acc, r) => {
+      return acc + quiz.questions.reduce((s, q, i) => s + (r.answers?.[i] === q.correct ? 1 : 0), 0);
+    }, 0);
+    const pct = Math.round(totalScore / (n * quiz.questions.length) * 100);
+    document.getElementById('res-avg').textContent = pct + '%';
+  } else {
+    document.getElementById('res-avg').textContent = '—';
+  }
+
+  // Q nav
+  document.getElementById('res-q-nav').innerHTML = quiz.questions.map((_,i) =>
+    `<button class="qn-btn ${i===resultsQ?'active':''}" onclick="resGoto(${i})">${i+1}</button>`
+  ).join('');
+
+  const q = quiz.questions[resultsQ];
+  document.getElementById('res-q-label').textContent = `Pytanie ${resultsQ+1} z ${quiz.questions.length}`;
+  document.getElementById('res-q-text').textContent = q.text || '—';
+  const labels = ['A','B','C','D'];
+  document.getElementById('res-correct-badge').innerHTML =
+    q.correct !== null ? `<span class="ans-correct-badge">Poprawna: ${labels[q.correct] || ''} — ${q.options[q.correct] || ''}</span>` : '';
+
+  // Split
+  const good = allResponses.filter(r => r.answers?.[resultsQ] === q.correct);
+  const bad = allResponses.filter(r => r.answers?.[resultsQ] !== q.correct && r.answers?.[resultsQ] !== undefined);
+  document.getElementById('res-split').innerHTML = `
+    <div class="split-col">
+      <div class="split-header good">Dobrze &nbsp;${good.length}</div>
+      ${good.length ? good.map(r => `<div class="split-person">${r.name}</div>`).join('') : '<div class="split-empty">Brak</div>'}
+    </div>
+    <div class="split-col">
+      <div class="split-header bad">Błędnie &nbsp;${bad.length}</div>
+      ${bad.length ? bad.map(r => `<div class="split-person">${r.name}</div>`).join('') : '<div class="split-empty">Brak</div>'}
+    </div>`;
+
+  // Ranking
+  const scores = allResponses.map(r => ({
+    name: r.name,
+    score: quiz.questions.reduce((s, q, i) => s + (r.answers?.[i] === q.correct ? 1 : 0), 0)
+  })).sort((a,b) => b.score - a.score);
+
+  document.getElementById('res-ranking').innerHTML = scores.map((p,i) => {
+    const pct = Math.round(p.score / quiz.questions.length * 100);
+    return `<div class="rank-row">
+      <span class="rank-pos ${i===0?'gold':''}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.'}  </span>
+      <span class="rank-name">${p.name}</span>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${pct}%"></div></div>
+      <span class="rank-score">${p.score}/${quiz.questions.length}</span>
+    </div>`;
+  }).join('') || '<div style="font-size:13px;color:var(--text2);padding:10px 0;">Brak danych uczestników.</div>';
+}
+
+function resGoto(i) { resultsQ = i; renderResults(); }
+
+// ─── INIT ───
+loadExample();
+renderBuilder();
+</script>
+</body>
+</html>
